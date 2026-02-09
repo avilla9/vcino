@@ -1,0 +1,10 @@
+{
+    "name": "@vcino/ui-kit",
+    "version": "0.0.1",
+    "main": "index.ts",
+    "types": "index.ts",
+    "peerDependencies": {
+        "react": "^18",
+        "react-dom": "^18"
+    }
+}

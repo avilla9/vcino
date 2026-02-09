@@ -1,0 +1,12 @@
+{
+    "name": "@vcino/auth-client",
+    "version": "0.0.1",
+    "main": "index.ts",
+    "types": "index.ts",
+    "dependencies": {
+        "@nestjs/common": "^10.0.0",
+        "@nestjs/passport": "^10.0.0",
+        "passport": "^0.6.0",
+        "passport-jwt": "^4.0.0"
+    }
+}

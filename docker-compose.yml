@@ -1,0 +1,149 @@
+version: '3.8'
+
+services:
+  # Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: vcino-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-vcino}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - vcino-net
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Redis
+  redis:
+    image: redis:alpine
+    container_name: vcino-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - vcino-net
+
+  # Reverse Proxy
+  nginx:
+    image: nginx:stable-alpine
+    container_name: vcino-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - auth-service
+      - admin-api
+      - management-api
+      - resident-api
+      - admin-web
+      - management-web
+      - resident-web
+    networks:
+      - vcino-net
+
+  # Backends
+  auth-service:
+    build:
+      context: .
+      dockerfile: apps/auth-service/Dockerfile
+    container_name: vcino-auth-service
+    environment:
+      DATABASE_URL: postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-vcino}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vcino-net
+    ports:
+      - "3001:3001"
+
+  admin-api:
+    build:
+      context: .
+      dockerfile: apps/admin-api/Dockerfile
+    container_name: vcino-admin-api
+    environment:
+      DATABASE_URL: postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-vcino}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vcino-net
+    ports:
+      - "3002:3002"
+
+  management-api:
+    build:
+      context: .
+      dockerfile: apps/management-api/Dockerfile
+    container_name: vcino-management-api
+    environment:
+      DATABASE_URL: postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-vcino}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vcino-net
+    ports:
+      - "3003:3003"
+
+  resident-api:
+    build:
+      context: .
+      dockerfile: apps/resident-api/Dockerfile
+    container_name: vcino-resident-api
+    environment:
+      DATABASE_URL: postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-vcino}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - vcino-net
+    ports:
+      - "3004:3004"
+
+  # Frontends
+  admin-web:
+    build:
+      context: .
+      dockerfile: apps/admin-web/Dockerfile
+    container_name: vcino-admin-web
+    networks:
+      - vcino-net
+    ports:
+      - "4001:3000"
+
+  management-web:
+    build:
+      context: .
+      dockerfile: apps/management-web/Dockerfile
+    container_name: vcino-management-web
+    networks:
+      - vcino-net
+    ports:
+      - "4002:3000"
+
+  resident-web:
+    build:
+      context: .
+      dockerfile: apps/resident-web/Dockerfile
+    container_name: vcino-resident-web
+    networks:
+      - vcino-net
+    ports:
+      - "4003:3000"
+
+networks:
+  vcino-net:
+    driver: bridge
+
+volumes:
+  postgres_data:

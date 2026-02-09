@@ -1,0 +1,9 @@
+{
+    "name": "@vcino/shared-dto",
+    "version": "0.0.1",
+    "main": "index.ts",
+    "types": "index.ts",
+    "devDependencies": {
+        "typescript": "latest"
+    }
+}

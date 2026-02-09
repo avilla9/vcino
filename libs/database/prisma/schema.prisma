@@ -1,0 +1,95 @@
+// packages/database/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  CONDO_ADMIN
+  RESIDENT
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(RESIDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  credentials Credential[]
+  units       Unit[]       @relation("UserUnits")
+  managedCondos Condominio[] @relation("CondoAdmin")
+
+  @@map("users")
+}
+
+model Credential {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicKey String
+  createdAt DateTime @default(now())
+
+  @@map("credentials")
+}
+
+model Condominio {
+  id        String   @id @default(uuid())
+  name      String
+  address   String
+  adminId   String?
+  admin     User?    @relation("CondoAdmin", fields: [adminId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  units     Unit[]
+  invoices  Invoice[]
+
+  @@map("condominios")
+}
+
+model Unit {
+  id           String     @id @default(uuid())
+  number       String
+  condominioId String
+  condominio   Condominio @relation(fields: [condominioId], references: [id], onDelete: Cascade)
+  ownerId      String?
+  owner        User?      @relation("UserUnits", fields: [ownerId], references: [id])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Relations
+  invoices Invoice[]
+
+  @@unique([condominioId, number])
+  @@map("units")
+}
+
+model Invoice {
+  id           String     @id @default(uuid())
+  amount       Decimal
+  description  String
+  dueDate      DateTime
+  isPaid       Boolean    @default(false)
+  
+  unitId       String
+  unit         Unit       @relation(fields: [unitId], references: [id])
+  
+  condominioId String
+  condominio   Condominio @relation(fields: [condominioId], references: [id])
+  
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("invoices")
+}
